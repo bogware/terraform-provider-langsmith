@@ -582,7 +582,7 @@ func (r *RunRuleResource) Read(ctx context.Context, req resource.ReadRequest, re
 	}
 
 	var rules []runRuleAPIResponse
-	err := effectiveClient(r.client, data.WorkspaceID).Get(ctx, "/api/v1/runs/rules", nil, &rules)
+	err := listRunRules(ctx, effectiveClient(r.client, data.WorkspaceID), nil, &rules)
 	if err != nil {
 		resp.Diagnostics.AddError("Error reading run rules", err.Error())
 		return

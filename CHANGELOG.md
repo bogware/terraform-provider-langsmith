@@ -1,3 +1,9 @@
+## 1.2.3 (Unreleased)
+
+BUG FIXES:
+
+* `langsmith_run_rule`, and the `langsmith_run_rule` and `langsmith_run_rules` data sources, listed rules through `GET /api/v1/runs/rules`, which LangSmith has deprecated and removes on 2027-04-01. They now read `GET /api/v2/runs/rules` and follow its cursor pagination. The v2 response is translated back to the v1 field names and enum casing, so schemas and state do not change. The `session_id` and `type` filters of `langsmith_run_rules` are sent as the v2 `project_id` and `type` filters. Create, update and delete are unchanged. ([#110](https://github.com/bogware/terraform-provider-langsmith/issues/110))
+
 ## 1.2.2 (November 19, 2026)
 
 DEPRECATIONS:

@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -54,9 +55,9 @@ var runRuleObjectType = types.ObjectType{AttrTypes: map[string]attr.Type{
 	"updated_at":    types.StringType,
 }}
 
-// runRulesListItemAPI mirrors a single rule in GET /api/v1/runs/rules
-// responses (component schema RunRulesSchema), reusing the field shapes of the
-// singular run rule data source plus dataset_id.
+// runRulesListItemAPI mirrors a single rule in GET /api/v2/runs/rules
+// responses once listRunRules has translated them to the v1 field names,
+// reusing the field shapes of the singular run rule data source plus dataset_id.
 type runRulesListItemAPI struct {
 	runRuleDataSourceAPIResponse
 	DatasetID *string `json:"dataset_id"`
@@ -137,20 +138,26 @@ func (d *RunRulesDataSource) Read(ctx context.Context, req datasource.ReadReques
 
 	query := url.Values{}
 	if !data.SessionID.IsNull() && !data.SessionID.IsUnknown() {
-		query.Set("session_id", data.SessionID.ValueString())
+		query.Set("project_id", data.SessionID.ValueString())
 	}
 	if !data.DatasetID.IsNull() && !data.DatasetID.IsUnknown() {
 		query.Set("dataset_id", data.DatasetID.ValueString())
 	}
 	if !data.Type.IsNull() && !data.Type.IsUnknown() {
-		query.Set("type", data.Type.ValueString())
+		// The v2 listing spells its type filter in upper case and calls a
+		// session a project.
+		t := strings.ToUpper(data.Type.ValueString())
+		if t == "SESSION" {
+			t = "PROJECT"
+		}
+		query.Set("type", t)
 	}
 	if !data.NameContains.IsNull() && !data.NameContains.IsUnknown() {
 		query.Set("name_contains", data.NameContains.ValueString())
 	}
 
 	var rules []runRulesListItemAPI
-	if err := effectiveClient(d.client, data.WorkspaceID).Get(ctx, "/api/v1/runs/rules", query, &rules); err != nil {
+	if err := listRunRules(ctx, effectiveClient(d.client, data.WorkspaceID), query, &rules); err != nil {
 		resp.Diagnostics.AddError("Error listing run rules", err.Error())
 		return
 	}

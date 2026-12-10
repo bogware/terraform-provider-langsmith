@@ -149,7 +149,7 @@ func (d *RunRuleDataSource) Read(ctx context.Context, req datasource.ReadRequest
 	}
 
 	var rules []runRuleDataSourceAPIResponse
-	err := effectiveClient(d.client, data.WorkspaceID).Get(ctx, "/api/v1/runs/rules", nil, &rules)
+	err := listRunRules(ctx, effectiveClient(d.client, data.WorkspaceID), nil, &rules)
 	if err != nil {
 		resp.Diagnostics.AddError("Error reading run rules", err.Error())
 		return
